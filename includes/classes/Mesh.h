@@ -4,6 +4,8 @@
 #include "Vector3.h"
 #include "Quaternion.h"
 #include "Texture2D.h"
+#include <cstddef>
+#include <cstdint>
 
 class Camera;
 struct Material;
@@ -25,7 +27,7 @@ class Mesh {
 public:
 
 	vertex_data* vertices = nullptr; size_t vertices_size;
-	size_t* vert_indices; size_t vert_indices_count;
+	std::uint32_t* vert_indices; size_t vert_indices_count;
 
 	std::string name;
 	bool shade_smooth = false;
@@ -42,8 +44,7 @@ public:
 
 	Mesh(const char* file_name) { LoadFromFile(file_name); }
 
-	Mesh(const Vector3* vertices, const size_t vertices_count, const size_t* indices, const size_t indices_count, const Vector3* normals = nullptr, const size_t normals_count = 0, const TexCoord* tex_coords = nullptr, const size_t tex_coords_count = 0, const Colour* colours = nullptr, const size_t colours_count = 0, const Texture2D* texture = nullptr);
+	Mesh(const Vector3* vertices, const size_t vertices_count, const std::uint32_t* indices, const size_t indices_count, const Vector3* normals = nullptr, const size_t normals_count = 0, const TexCoord* tex_coords = nullptr, const size_t tex_coords_count = 0, const Colour* colours = nullptr, const size_t colours_count = 0, const Texture2D* texture = nullptr);
 	Mesh(void) : Mesh(nullptr, 0, nullptr, 0) {};
 	~Mesh(void);
 };
-

@@ -15,16 +15,22 @@ static const double PHI = 1.570796326794897;
 static const double RAD2DEG = 57.29577951308232;
 static const double DEG2RAD = 0.017453292519943;
 
-Mesh::Mesh(const Vector3* vertices, const size_t vertices_count, const size_t* indices, const size_t indices_count, const Vector3* normals, const size_t normals_count, const TexCoord* tex_coords, const size_t tex_coords_count, const Colour* colours, const size_t colours_count, const Texture2D* texture) {
+Mesh::Mesh(const Vector3* vertices, const size_t vertices_count, const std::uint32_t* indices, const size_t indices_count, const Vector3* normals, const size_t normals_count, const TexCoord* tex_coords, const size_t tex_coords_count, const Colour* colours, const size_t colours_count, const Texture2D* texture) {
 	
 	this->vertices_size = vertices_count;
 	this->vertices = new vertex_data[vertices_count];
 
 	this->vert_indices_count = indices_count;
-	this->vert_indices = new size_t[indices_count];
+	this->vert_indices = new std::uint32_t[indices_count];
 
 	for (size_t vert = 0; vert < vertices_count; vert++) {
-		this->vertices[vert] = vertex_data(vertices[vert], tex_coords[vert], normals[vert]);
+		const Vector3& position = vertices[vert];
+		const TexCoord& tex_coord = tex_coords ? tex_coords[vert] : TexCoord();
+		const Vector3& normal = normals ? normals[vert] : Vector3::Up;
+		this->vertices[vert] = vertex_data(position, tex_coord, normal);
+	}
+	for (size_t index = 0; index < indices_count; index++) {
+		this->vert_indices[index] = indices[index];
 	}
 	if (normals != nullptr && normals_count > 0) {
 		this->has_normals = true;
@@ -180,7 +186,7 @@ bool Mesh::LoadFromFile(const char* file_name) {
 	}
 
 	vert_indices_count = l_vert_indices.size();
-	vert_indices = new size_t[vert_indices_count]{};
+	vert_indices = new std::uint32_t[vert_indices_count]{};
 
 	this->vertices = new vertex_data[l_vertices.size()]{ };
 
@@ -191,7 +197,7 @@ bool Mesh::LoadFromFile(const char* file_name) {
 		size_t tex_coords_index	= l_tex_coord_indices[i]  - 1;
 		size_t normal_index = l_normal_indices[i]			- 1;
 
-		this->vert_indices[i] = vert_index;
+		this->vert_indices[i] = static_cast<std::uint32_t>(vert_index);
 
 		this->vertices[vert_index].position = l_vertices[vert_index];
 		this->vertices[vert_index].tex_coord = l_tex_coords[tex_coords_index];
@@ -209,7 +215,7 @@ bool Mesh::LoadFromFile(const char* file_name) {
 
 const static Material* _default_material = new Material(Colour(.3, .3, .3, 1), Colour(.3, .3, .3, 1));
 
-#define VERTEX_DATA_STRIDE 48
+const GLsizei VERTEX_DATA_STRIDE = sizeof(vertex_data);
 
 void Mesh::DrawElements(const Material* const material, const Texture2D* const texture) const {
 
@@ -223,7 +229,8 @@ void Mesh::DrawElements(const Material* const material, const Texture2D* const t
 
 		if (has_tex_coords) {
 			glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-			glTexCoordPointer(2, GL_FLOAT, VERTEX_DATA_STRIDE, vertices + 12);
+			glTexCoordPointer(2, GL_FLOAT, VERTEX_DATA_STRIDE,
+				reinterpret_cast<const void*>(reinterpret_cast<const unsigned char*>(vertices) + offsetof(vertex_data, tex_coord)));
 			if (texture && texture->getID() != 0) {
 				glBindTexture(GL_TEXTURE_2D, texture->getID());
 			}
@@ -231,7 +238,8 @@ void Mesh::DrawElements(const Material* const material, const Texture2D* const t
 
 		if (has_normals) {
 			glEnableClientState(GL_NORMAL_ARRAY);
-			glNormalPointer(GL_FLOAT, VERTEX_DATA_STRIDE, vertices + 20);
+			glNormalPointer(GL_FLOAT, VERTEX_DATA_STRIDE,
+				reinterpret_cast<const void*>(reinterpret_cast<const unsigned char*>(vertices) + offsetof(vertex_data, normal)));
 		}
 
 		if (has_tex_coords && has_normals) {
@@ -240,7 +248,8 @@ void Mesh::DrawElements(const Material* const material, const Texture2D* const t
 
 		else if (has_colours) {
 			glEnableClientState(GL_COLOR_ARRAY);
-			glColorPointer(4, GL_FLOAT, VERTEX_DATA_STRIDE, vertices + 32);
+			glColorPointer(4, GL_FLOAT, VERTEX_DATA_STRIDE,
+				reinterpret_cast<const void*>(reinterpret_cast<const unsigned char*>(vertices) + offsetof(vertex_data, colour)));
 		}
 
 		glDrawElements(GL_TRIANGLES, vert_indices_count, GL_UNSIGNED_INT, vert_indices);

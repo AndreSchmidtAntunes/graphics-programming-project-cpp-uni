@@ -118,3 +118,16 @@ else()
 endif()
 
 target_link_libraries(graphics-programming-uni-cpp PRIVATE OpenGL::GL OpenGL::GLU GLUT::GLUT)
+
+foreach(resource_dir models textures fonts)
+	add_custom_command(TARGET graphics-programming-uni-cpp POST_BUILD
+		COMMAND "${CMAKE_COMMAND}" -E copy_directory
+			"${CMAKE_CURRENT_SOURCE_DIR}/${resource_dir}"
+			"$<TARGET_FILE_DIR:graphics-programming-uni-cpp>/${resource_dir}"
+		COMMENT "Copying ${resource_dir} assets"
+	)
+endforeach()
+
+set_target_properties(graphics-programming-uni-cpp PROPERTIES
+	VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+)
